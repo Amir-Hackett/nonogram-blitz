@@ -105,12 +105,25 @@ def solve(R, C, row_clues, col_clues):
             return g
         cs = cands[best]
         und = full[best] & ~(LF[best] | LE[best])
-        low = und & -und
+        # the undecided cell those placements split most evenly
+        n = len(cs)
+        low = 0
+        bestd = n + 1
         cnt = 0
-        for p in cs:
-            if p & low:
-                cnt += 1
-        first = 1 if 2 * cnt >= len(cs) else 0
+        m = und
+        while m:
+            b = m & -m
+            m ^= b
+            c = 0
+            for p in cs:
+                if p & b:
+                    c += 1
+            d = 2 * c - n
+            if d < 0:
+                d = -d
+            if d < bestd:
+                bestd, low, cnt = d, b, c
+        first = 1 if 2 * cnt >= n else 0
         if best < R:
             i, j = best, low.bit_length() - 1
         else:
