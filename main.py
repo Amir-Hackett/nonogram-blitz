@@ -80,12 +80,18 @@ def solve(R, C, row_clues, col_clues):
         return True
 
     def search(cands, LF, LE):
-        # first undecided cell in reading order
-        for i in range(R):
-            und = full[i] & ~(LF[i] | LE[i])
-            if und:
-                break
-        else:
+        # branch on a cell of the line with the fewest placements left,
+        # trying first the value most of those placements give it
+        best = -1
+        bn = 1 << 30
+        for L in range(nl):
+            n = len(cands[L])
+            if 1 < n < bn:
+                bn = n
+                best = L
+                if n == 2:
+                    break
+        if best < 0:
             g = LF[:R]
             for r in range(R):
                 if runs_of(g[r], C) != row_clues[r]:
@@ -97,17 +103,27 @@ def solve(R, C, row_clues, col_clues):
                 if runs_of(col, R) != col_clues[c]:
                     return None
             return g
+        cs = cands[best]
+        und = full[best] & ~(LF[best] | LE[best])
         low = und & -und
-        j = low.bit_length() - 1
-        for val in (1, 0):
+        cnt = 0
+        for p in cs:
+            if p & low:
+                cnt += 1
+        first = 1 if 2 * cnt >= len(cs) else 0
+        if best < R:
+            i, j = best, low.bit_length() - 1
+        else:
+            i, j = low.bit_length() - 1, best - R
+        for val in (first, 1 - first):
             c2 = cands[:]
             F2 = LF[:]
             E2 = LE[:]
             if val:
-                F2[i] |= low
+                F2[i] |= 1 << j
                 F2[R + j] |= 1 << i
             else:
-                E2[i] |= low
+                E2[i] |= 1 << j
                 E2[R + j] |= 1 << i
             if propagate(c2, F2, E2, [i, R + j]):
                 res = search(c2, F2, E2)
