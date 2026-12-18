@@ -40,8 +40,10 @@ def solve(R, C, row_clues, col_clues):
         inq = [False] * nl
         for L in queue:
             inq[L] = True
-        while queue:
-            L = queue.pop()
+        h = 0
+        while h < len(queue):  # first in, first out
+            L = queue[h]
+            h += 1
             inq[L] = False
             f = LF[L]
             e = LE[L]
