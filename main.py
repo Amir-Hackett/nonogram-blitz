@@ -5,21 +5,27 @@ def placements(clue, n):
     """Every placement of clue's runs in a line of n cells, as bitmasks (bit k = cell k)."""
     if not clue:
         return [0]
-    out = []
-    k = len(clue)
-
-    def rec(i, pos, acc):
+    # tail[s]: placements of the runs from run i on, run i starting at s or later
+    run = clue[-1]
+    b = (1 << run) - 1
+    tail = [[]] * (n + 2)
+    acc = []
+    for s in range(n - run, -1, -1):
+        acc = [b << s] + acc
+        tail[s] = acc
+    for i in range(len(clue) - 2, -1, -1):
         run = clue[i]
-        if i == k - 1:
-            for s in range(pos, n - run + 1):
-                out.append(acc | (((1 << run) - 1) << s))
-            return
-        rest = sum(clue[i + 1:]) + (k - i - 1)
-        for s in range(pos, n - run - rest + 1):
-            rec(i + 1, s + run + 1, acc | (((1 << run) - 1) << s))
-
-    rec(0, 0, 0)
-    return out
+        b = (1 << run) - 1
+        nt = [[]] * (n + 2)
+        acc = []
+        for s in range(n - run - 1, -1, -1):
+            q = tail[s + run + 1]
+            if q:
+                m = b << s
+                acc = [m | p for p in q] + acc
+            nt[s] = acc
+        tail = nt
+    return tail[0]
 
 
 def solve(R, C, row_clues, col_clues):
@@ -170,7 +176,10 @@ def main():
     ins = [n for n in names if n.endswith(".in")]
     name = (ins or names)[0]
     with open(os.path.join(ind, name), "rb") as fh:
-        text = fh.read().decode("utf-8-sig")
+        data = fh.read()
+    if data[:3] == b"\xef\xbb\xbf":
+        data = data[3:]
+    text = data.decode()
     lines = [ln.strip() for ln in text.replace("\r", "\n").split("\n")]
     lines = [ln for ln in lines if ln]
     R, C = (int(x) for x in lines[0].split())
